@@ -23,6 +23,7 @@ dependencies = [
     "websockets>=15.0.1",
     "jsonschema-path>=0.3.4",
     "jsonref>=1.1.0",
+    "uncalled-for>=0.1.2",
     "watchfiles>=1.0.0",
 ]
 
@@ -54,7 +55,7 @@ classifiers = [
 anthropic = ["anthropic>=0.40.0"]
 azure = ["azure-identity>=1.16.0"]
 openai = ["openai>=1.102.0"]
-tasks = ["pydocket>=0.17.2"]
+tasks = ["pydocket @ git+https://github.com/chrisguidry/docket.git@use-uncalled-for"]
 
 [dependency-groups]
 dev = [
