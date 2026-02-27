@@ -55,7 +55,7 @@ classifiers = [
 anthropic = ["anthropic>=0.40.0"]
 azure = ["azure-identity>=1.16.0"]
 openai = ["openai>=1.102.0"]
-tasks = ["pydocket @ git+https://github.com/chrisguidry/docket.git@use-uncalled-for"]
+tasks = ["pydocket @ git+https://github.com/chrisguidry/docket.git@main"]
 
 [dependency-groups]
 dev = [
