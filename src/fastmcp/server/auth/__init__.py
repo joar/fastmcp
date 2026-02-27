@@ -10,7 +10,6 @@ from .auth import (
 )
 from .multi_header import (
     HeaderAuth,
-    MultiHeaderAuthBackend,
     MultiHeaderAuthProvider,
     MultiIdentityUser,
 )
@@ -71,7 +70,6 @@ __all__ = [
     "DebugTokenVerifier",
     "HeaderAuth",
     "JWTVerifier",
-    "MultiHeaderAuthBackend",
     "MultiHeaderAuthProvider",
     "MultiIdentityUser",
     "OAuthProvider",

@@ -6,7 +6,6 @@ and expose a composite identity to tools and middleware.
 
 from __future__ import annotations
 
-import time
 from dataclasses import dataclass
 
 from mcp.server.auth.middleware.auth_context import AuthContextMiddleware
@@ -18,7 +17,7 @@ from starlette.authentication import AuthCredentials, AuthenticationBackend
 from starlette.requests import HTTPConnection
 from starlette.routing import Route
 
-from fastmcp.server.auth.auth import AuthProvider
+from fastmcp.server.auth.auth import AuthProvider, TokenVerifier
 from fastmcp.utilities.logging import get_logger
 
 logger = get_logger(__name__)
@@ -29,19 +28,14 @@ class HeaderAuth:
     """Configuration for one header-based identity in multi-header auth."""
 
     header_name: str
-    verifier: object  # TokenVerifier protocol: verify_token(token) -> AccessToken | None
+    verifier: TokenVerifier
     required: bool = True
 
 
 def _extract_bearer(header_name: str, conn: HTTPConnection) -> str | None:
-    key = next(
-        (k for k in conn.headers if k.lower() == header_name.lower()),
-        None,
-    )
-    if not key:
-        return None
-    value = conn.headers.get(key)
-    if not value or not value.lower().startswith("bearer "):
+    """Extract Bearer token from header; Starlette Headers are case-insensitive."""
+    value = conn.headers.get(header_name)
+    if not value or not value.strip().lower().startswith("bearer "):
         return None
     return value[7:].strip()
 
@@ -64,9 +58,8 @@ class MultiIdentityUser(SDKAuthenticatedUser):
     def get_token(self, name: str) -> AccessToken | None:
         return self.tokens.get(name)
 
-    @property
-    def has_token(self) -> dict[str, bool]:
-        return {name: True for name in self.tokens}
+    def has_token(self, name: str) -> bool:
+        return name in self.tokens
 
 
 class MultiHeaderAuthBackend(AuthenticationBackend):
@@ -84,9 +77,6 @@ class MultiHeaderAuthBackend(AuthenticationBackend):
                 if result is None:
                     logger.debug("MultiHeaderAuthBackend: token present but invalid for %r", name)
                     return None
-                if result.expires_at is not None and result.expires_at < int(time.time()):
-                    logger.debug("MultiHeaderAuthBackend: token expired for %r", name)
-                    return None
                 tokens[name] = result
             elif header_auth.required:
                 logger.debug("MultiHeaderAuthBackend: required header %r missing", name)
@@ -96,9 +86,12 @@ class MultiHeaderAuthBackend(AuthenticationBackend):
             return None
 
         user = MultiIdentityUser(tokens)
+        # Merge scopes from all tokens so downstream require_scopes checks see the union.
+        # When using multiple identities (e.g. service + user), ensure scope-based
+        # authorization does not inadvertently grant the wrong identity's privileges.
         scopes: list[str] = []
         for t in tokens.values():
-            scopes.extend(getattr(t, "scopes", []) or [])
+            scopes.extend(t.scopes or [])
         return AuthCredentials(scopes), user
 
 
@@ -120,10 +113,10 @@ class MultiHeaderAuthProvider(AuthProvider):
         if not headers:
             raise ValueError("MultiHeaderAuthProvider requires at least one header")
         first = next(iter(headers.values()))
-        if base_url is None and hasattr(first.verifier, "base_url"):
-            base_url = getattr(first.verifier, "base_url", None)
-        if required_scopes is None and hasattr(first.verifier, "required_scopes"):
-            required_scopes = getattr(first.verifier, "required_scopes", None)
+        if base_url is None:
+            base_url = first.verifier.base_url
+        if required_scopes is None:
+            required_scopes = first.verifier.required_scopes
         super().__init__(base_url=base_url, required_scopes=required_scopes or [], **kwargs)
         self._headers = headers
         self._oauth_provider = oauth_provider

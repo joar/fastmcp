@@ -29,14 +29,14 @@ Example:
 from __future__ import annotations
 
 import inspect
-import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, cast
 
 from fastmcp.exceptions import AuthorizationError
+from fastmcp.utilities.logging import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 if TYPE_CHECKING:
     from fastmcp.server.auth import AccessToken
@@ -107,24 +107,37 @@ def require_scopes(*scopes: str) -> AuthCheck:
     return check
 
 
-def require_user_for_execution(ctx: AuthContext) -> bool:
-    """Allow list (discovery) always; for execute, require MultiIdentityUser to have 'user' token.
+def require_user_for_execution(
+    identity_name: str = "user",
+) -> AuthCheck:
+    """Allow list (discovery) always; for execute, require MultiIdentityUser to have the named token.
 
     Use with MultiHeaderAuthProvider when you want tools/list to work with only
     the service token but tools/call to require the end-user token as well.
-    """
-    if ctx.operation == "list":
-        return True
-    try:
-        from fastmcp.server.auth import MultiIdentityUser
-        from fastmcp.server.dependencies import get_http_request
+    The identity_name must match the key used in MultiHeaderAuthProvider headers
+    (e.g. "user" for HeaderAuth(..., required=False) under key "user").
 
-        user = get_http_request().scope.get("user")
-        if isinstance(user, MultiIdentityUser):
-            return user.get_token("user") is not None
-    except Exception:
-        return False
-    return True
+    Args:
+        identity_name: Key in MultiIdentityUser.tokens that must be present for execute. Default "user".
+    """
+
+    def check(ctx: AuthContext) -> bool:
+        if ctx.operation == "list":
+            return True
+        try:
+            from fastmcp.server.auth import MultiIdentityUser
+            from fastmcp.server.dependencies import get_http_request
+
+            scope_user = get_http_request().scope.get("user")
+            if isinstance(scope_user, MultiIdentityUser):
+                return scope_user.get_token(identity_name) is not None
+            # Non-MultiIdentityUser (e.g. single-token auth): allow execute
+            return True
+        except RuntimeError:
+            # No active HTTP request (e.g. STDIO transport)
+            return False
+
+    return check
 
 
 def restrict_tag(tag: str, *, scopes: list[str]) -> AuthCheck:
