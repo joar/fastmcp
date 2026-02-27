@@ -386,6 +386,45 @@ class TokenVerifier(AuthProvider):
         raise NotImplementedError("Subclasses must implement verify_token")
 
 
+class CompositeTokenVerifier(TokenVerifier):
+    """Token verifier that tries multiple verifiers in order and returns the first success.
+
+    Use this when you need to accept tokens from multiple sources on the same header
+    (e.g., Auth0 SSO OR API key, Google OAuth OR static token). The first verifier
+    to return a valid AccessToken wins; if all fail, the token is rejected.
+    """
+
+    def __init__(
+        self,
+        *verifiers: TokenVerifier,
+        base_url: AnyHttpUrl | str | None = None,
+        required_scopes: list[str] | None = None,
+    ):
+        if not verifiers:
+            raise ValueError("CompositeTokenVerifier requires at least one verifier")
+        if base_url is None:
+            base_url = verifiers[0].base_url
+        if required_scopes is None:
+            required_scopes = verifiers[0].required_scopes or []
+        super().__init__(base_url=base_url, required_scopes=required_scopes)
+        self._verifiers = list(verifiers)
+
+    @property
+    def scopes_supported(self) -> list[str]:
+        """Union of scopes supported by any composed verifier."""
+        seen: set[str] = set()
+        for v in self._verifiers:
+            seen.update(getattr(v, "scopes_supported", v.required_scopes or []))
+        return list(seen) if seen else (self.required_scopes or [])
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        for verifier in self._verifiers:
+            result = await verifier.verify_token(token)
+            if result is not None:
+                return result
+        return None
+
+
 class RemoteAuthProvider(AuthProvider):
     """Authentication provider for resource servers that verify tokens from known authorization servers.
 

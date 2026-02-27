@@ -32,7 +32,7 @@ import inspect
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 from fastmcp.exceptions import AuthorizationError
 
@@ -54,11 +54,15 @@ class AuthContext:
     Attributes:
         token: The current access token, or None if unauthenticated.
         component: The component (tool, resource, or prompt) being accessed.
+        operation: Whether this is a list (discovery) or execute (invocation) operation.
+            Enables operation-scoped auth (e.g. allow list with minimal auth, require
+            full auth for execute).
         tool: Backwards-compatible alias for component when it's a Tool.
     """
 
     token: AccessToken | None
     component: FastMCPComponent
+    operation: Literal["list", "execute"] = "execute"
 
     @property
     def tool(self) -> Tool | None:
@@ -101,6 +105,26 @@ def require_scopes(*scopes: str) -> AuthCheck:
         return required.issubset(set(ctx.token.scopes))
 
     return check
+
+
+def require_user_for_execution(ctx: AuthContext) -> bool:
+    """Allow list (discovery) always; for execute, require MultiIdentityUser to have 'user' token.
+
+    Use with MultiHeaderAuthProvider when you want tools/list to work with only
+    the service token but tools/call to require the end-user token as well.
+    """
+    if ctx.operation == "list":
+        return True
+    try:
+        from fastmcp.server.auth import MultiIdentityUser
+        from fastmcp.server.dependencies import get_http_request
+
+        user = get_http_request().scope.get("user")
+        if isinstance(user, MultiIdentityUser):
+            return user.get_token("user") is not None
+    except Exception:
+        return False
+    return True
 
 
 def restrict_tag(tag: str, *, scopes: list[str]) -> AuthCheck:

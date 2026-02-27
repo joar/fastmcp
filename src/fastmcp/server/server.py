@@ -531,7 +531,7 @@ class FastMCP(
             authorized: list[Tool] = []
             for tool in tools:
                 if not skip_auth and tool.auth is not None:
-                    ctx = AuthContext(token=token, component=tool)
+                    ctx = AuthContext(token=token, component=tool, operation="list")
                     try:
                         if not await run_auth_checks(tool.auth, ctx):
                             continue
@@ -562,7 +562,7 @@ class FastMCP(
         # Component auth - return None if unauthorized (consistent with list filtering)
         skip_auth, token = _get_auth_context()
         if not skip_auth and tool.auth is not None:
-            ctx = AuthContext(token=token, component=tool)
+            ctx = AuthContext(token=token, component=tool, operation="execute")
             try:
                 if not await run_auth_checks(tool.auth, ctx):
                     return None
@@ -629,7 +629,7 @@ class FastMCP(
             authorized: list[Resource] = []
             for resource in resources:
                 if not skip_auth and resource.auth is not None:
-                    ctx = AuthContext(token=token, component=resource)
+                    ctx = AuthContext(token=token, component=resource, operation="list")
                     try:
                         if not await run_auth_checks(resource.auth, ctx):
                             continue
@@ -660,7 +660,7 @@ class FastMCP(
         # Component auth - return None if unauthorized (consistent with list filtering)
         skip_auth, token = _get_auth_context()
         if not skip_auth and resource.auth is not None:
-            ctx = AuthContext(token=token, component=resource)
+            ctx = AuthContext(token=token, component=resource, operation="execute")
             try:
                 if not await run_auth_checks(resource.auth, ctx):
                     return None
@@ -728,7 +728,7 @@ class FastMCP(
             authorized: list[ResourceTemplate] = []
             for template in templates:
                 if not skip_auth and template.auth is not None:
-                    ctx = AuthContext(token=token, component=template)
+                    ctx = AuthContext(token=token, component=template, operation="list")
                     try:
                         if not await run_auth_checks(template.auth, ctx):
                             continue
@@ -759,7 +759,7 @@ class FastMCP(
         # Component auth - return None if unauthorized (consistent with list filtering)
         skip_auth, token = _get_auth_context()
         if not skip_auth and template.auth is not None:
-            ctx = AuthContext(token=token, component=template)
+            ctx = AuthContext(token=token, component=template, operation="execute")
             try:
                 if not await run_auth_checks(template.auth, ctx):
                     return None
@@ -823,7 +823,7 @@ class FastMCP(
             authorized: list[Prompt] = []
             for prompt in prompts:
                 if not skip_auth and prompt.auth is not None:
-                    ctx = AuthContext(token=token, component=prompt)
+                    ctx = AuthContext(token=token, component=prompt, operation="list")
                     try:
                         if not await run_auth_checks(prompt.auth, ctx):
                             continue
@@ -854,7 +854,7 @@ class FastMCP(
         # Component auth - return None if unauthorized (consistent with list filtering)
         skip_auth, token = _get_auth_context()
         if not skip_auth and prompt.auth is not None:
-            ctx = AuthContext(token=token, component=prompt)
+            ctx = AuthContext(token=token, component=prompt, operation="execute")
             try:
                 if not await run_auth_checks(prompt.auth, ctx):
                     return None

@@ -101,7 +101,7 @@ class AuthMiddleware(Middleware):
 
         authorized_tools: list[Tool] = []
         for tool in tools:
-            ctx = AuthContext(token=token, component=tool)
+            ctx = AuthContext(token=token, component=tool, operation="list")
             if await run_auth_checks(self.auth, ctx):
                 authorized_tools.append(tool)
 
@@ -142,7 +142,7 @@ class AuthMiddleware(Middleware):
 
         # Global auth check
         token = get_access_token()
-        ctx = AuthContext(token=token, component=tool)
+        ctx = AuthContext(token=token, component=tool, operation="execute")
         if not await run_auth_checks(self.auth, ctx):
             raise AuthorizationError(
                 f"Authorization failed for tool '{tool_name}': insufficient permissions"
@@ -168,7 +168,7 @@ class AuthMiddleware(Middleware):
 
         authorized_resources: list[Resource] = []
         for resource in resources:
-            ctx = AuthContext(token=token, component=resource)
+            ctx = AuthContext(token=token, component=resource, operation="list")
             if await run_auth_checks(self.auth, ctx):
                 authorized_resources.append(resource)
 
@@ -209,7 +209,7 @@ class AuthMiddleware(Middleware):
 
         # Global auth check
         token = get_access_token()
-        ctx = AuthContext(token=token, component=component)
+        ctx = AuthContext(token=token, component=component, operation="execute")
         if not await run_auth_checks(self.auth, ctx):
             raise AuthorizationError(
                 f"Authorization failed for resource '{uri}': insufficient permissions"
@@ -237,7 +237,7 @@ class AuthMiddleware(Middleware):
 
         authorized_templates: list[ResourceTemplate] = []
         for template in templates:
-            ctx = AuthContext(token=token, component=template)
+            ctx = AuthContext(token=token, component=template, operation="list")
             if await run_auth_checks(self.auth, ctx):
                 authorized_templates.append(template)
 
@@ -261,7 +261,7 @@ class AuthMiddleware(Middleware):
 
         authorized_prompts: list[Prompt] = []
         for prompt in prompts:
-            ctx = AuthContext(token=token, component=prompt)
+            ctx = AuthContext(token=token, component=prompt, operation="list")
             if await run_auth_checks(self.auth, ctx):
                 authorized_prompts.append(prompt)
 
@@ -300,7 +300,7 @@ class AuthMiddleware(Middleware):
 
         # Global auth check
         token = get_access_token()
-        ctx = AuthContext(token=token, component=prompt)
+        ctx = AuthContext(token=token, component=prompt, operation="execute")
         if not await run_auth_checks(self.auth, ctx):
             raise AuthorizationError(
                 f"Authorization failed for prompt '{prompt_name}': insufficient permissions"

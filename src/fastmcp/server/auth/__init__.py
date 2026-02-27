@@ -6,11 +6,19 @@ from .auth import (
     RemoteAuthProvider,
     AccessToken,
     AuthProvider,
+    CompositeTokenVerifier,
+)
+from .multi_header import (
+    HeaderAuth,
+    MultiHeaderAuthBackend,
+    MultiHeaderAuthProvider,
+    MultiIdentityUser,
 )
 from .authorization import (
     AuthCheck,
     AuthContext,
     require_scopes,
+    require_user_for_execution,
     restrict_tag,
     run_auth_checks,
 )
@@ -59,8 +67,13 @@ __all__ = [
     "AuthCheck",
     "AuthContext",
     "AuthProvider",
+    "CompositeTokenVerifier",
     "DebugTokenVerifier",
+    "HeaderAuth",
     "JWTVerifier",
+    "MultiHeaderAuthBackend",
+    "MultiHeaderAuthProvider",
+    "MultiIdentityUser",
     "OAuthProvider",
     "OAuthProxy",
     "OIDCProxy",
@@ -68,6 +81,7 @@ __all__ = [
     "StaticTokenVerifier",
     "TokenVerifier",
     "require_scopes",
+    "require_user_for_execution",
     "restrict_tag",
     "run_auth_checks",
 ]
